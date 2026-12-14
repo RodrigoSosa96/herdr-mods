@@ -1,0 +1,6 @@
+{
+  "place": "left",
+  "size": 280,
+  "title": "Remote sessions",
+  "palette": [{ "title": "Remote sessions", "command": "mod.open", "args": { "name": "remote-sessions" }, "words": "claude remote control phone sesiones remotas" }]
+}

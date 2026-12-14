@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+import { main } from "../src/cli.mjs";
+
+const code = await main(process.argv.slice(2));
+// Explicit exit once stdout is flushed: a DNS lookup left hanging (network down) can't be aborted and,
+// without this, keeps the process alive for over a minute after it has answered.
+process.stdout.write("", () => process.exit(code));

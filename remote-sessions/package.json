@@ -1,0 +1,15 @@
+{
+  "name": "remote-sessions",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Herdr desktop mod: see, watch and move Claude Code Remote Control sessions into a tab",
+  "license": "MIT",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test",
+    "tools": "npm install --no-save --no-package-lock --silent typescript@5.9 @types/node@24",
+    "typecheck": "npm run tools && tsc -p jsconfig.json",
+    "typecheck:mod": "npm run tools && node scripts/typecheck-mod.mjs"
+  }
+}
