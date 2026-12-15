@@ -1,19 +1,24 @@
 # Remote sessions
 
-A Herdr panel for Claude Code's Remote Control sessions. **Move archives the remote session and resumes
-it here in one click.** It archives with Claude Code's saved claude.ai login, and Anthropic's terms say
-developers "may not collect, store, or intermediate Claude.ai credentials or session tokens" ([source](https://code.claude.com/docs/en/legal-and-compliance.md#authentication-and-credential-use)): tell the person before installing (see Watch
-out); `"useClaudeLogin": false` turns it off.
+Sessions you start from your phone with Claude Code's Remote Control run on your computer, but no
+terminal shows them: you can't see what they're doing, or pick one up when you sit down at your desk.
+This panel lists them in Herdr's sidebar with their title and status, lets you watch one live, and moves
+one into a Herdr tab in one click: it archives the remote session and resumes the same conversation in
+a real terminal. It also lists your sessions running in the cloud or on your other computers.
 
-The Claude Code sessions you started away from your desk with Remote Control (`claude remote-control`,
-from the Claude app on a phone, the desktop or the web) in a Herdr panel: the ones running on this
-computer, with their title, folder, status and age. Open one to **Watch** it live in a read-only tab, or
-**Move** it into a Herdr tab with one click: it archives the session and, as soon as its process stops,
-resumes the same conversation with `claude --resume`. Below, **In the cloud** lists the account's
-sessions that run elsewhere, to open on claude.ai or archive. The panel is only the view: a small Node
-CLI from the same repo does the work. To archive and list the cloud it **reads Claude Code's saved
-claude.ai login** and calls Anthropic's sessions API (see Watch out); with `"useClaudeLogin": false` it
-reads local files only and you archive in the Claude app.
+**It uses the Claude login.** To archive and to list the cloud it reads Claude Code's saved claude.ai
+login and calls Anthropic's sessions API, and Anthropic's terms say developers "may not collect, store,
+or intermediate Claude.ai credentials or session tokens"
+([source](https://code.claude.com/docs/en/legal-and-compliance.md#authentication-and-credential-use)):
+tell the person before installing (see Watch out). With `"useClaudeLogin": false` it reads local files
+only and you archive in the Claude app.
+
+The panel shows the Remote Control sessions running on this computer (`claude remote-control`, started
+from the Claude app on a phone, the desktop or the web) with their title, folder, status and age.
+**Watch** opens a read-only tab that follows one live. **Move** archives the session and, as soon as its
+process stops, resumes it with `claude --resume`. **In the cloud** lists the account's other sessions,
+to open on claude.ai or archive. The panel is only the view: a small Node CLI from the same repo does
+the work.
 
 ![Remote sessions](preview.png)
 
