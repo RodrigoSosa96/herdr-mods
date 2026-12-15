@@ -1,15 +1,18 @@
 # Remote sessions for Herdr
 
-A [Herdr desktop](https://herdr.dev) panel for the Claude Code sessions you start away from your desk
-with [Remote Control](https://code.claude.com/docs/en/remote-control) (`claude remote-control`, from the
-Claude app on your phone, desktop or the web). It lists the ones running on this computer with their
-title and status, lets you watch one live, and moves one into a Herdr tab when you sit down, so you
-continue in a real terminal. It also lists the account's sessions that run elsewhere ("In the cloud").
+Sessions you start from your phone with Claude Code's
+[Remote Control](https://code.claude.com/docs/en/remote-control) run on your computer, but no terminal
+shows them: you can't see what they're doing, or pick one up when you sit down at your desk. This
+[Herdr desktop](https://herdr.dev) panel lists them in the sidebar with their title and status, lets you
+watch one live, and moves one into a Herdr tab in one click: it archives the remote session and resumes
+the same conversation in a real terminal. It also lists your sessions running in the cloud or on your
+other computers.
 
-**Move archives the remote session and resumes it here in one click.** No trip to the Claude app: the
-panel archives it, waits for it to stop and opens `claude --resume` in a Herdr tab. To do that it uses
-Claude Code's saved login, and Anthropic's terms say developers "may not collect, store, or intermediate Claude.ai credentials or session tokens":
-[read the risk](#the-claude-login-read-this-first) before installing, or turn it off.
+**It uses the Claude login.** To archive and to list the cloud it reads Claude Code's saved claude.ai
+login and calls Anthropic's sessions API, and Anthropic's terms say developers "may not collect, store,
+or intermediate Claude.ai credentials or session tokens":
+[read the risk](#the-claude-login-read-this-first) before installing. With `"useClaudeLogin": false` it
+reads local files only and you archive in the Claude app.
 
 ![Remote sessions](preview.png)
 
