@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { cloudSessions, forgetCloudSession, sessionUrl, toCloudSession } from "../src/cloud.mjs";
 
 const raw = (over = {}) => ({
@@ -16,8 +16,10 @@ const cacheIn = async () => join(await mkdtemp(join(tmpdir(), "rs-cloud-")), "c"
 test("toCloudSession keeps what the panel shows, and drops archived or unusable entries", () => {
   assert.deepEqual(toCloudSession(raw()), {
     id: "session_a", title: "Release checklist", state: "done", needsAction: "", url: "https://claude.ai/code/session_a",
-    kind: "anthropic_cloud", connected: false, updatedAt: Date.parse("2026-01-02T00:00:00Z"),
+    kind: "anthropic_cloud", connected: false, environment: null, updatedAt: Date.parse("2026-01-02T00:00:00Z"),
   });
+  assert.equal(toCloudSession(raw({ environment_id: "env_demo" })).environment, "env_demo");
+  assert.equal(toCloudSession(raw({ environment_id: "" })).environment, null);
   assert.equal(toCloudSession(raw({ session_status: "running" })).state, "working");
   assert.equal(toCloudSession(raw({ status_bucket: "failed" })).state, "failed");
   const waiting = toCloudSession(raw({ post_turn_summary: { needs_action: "Pick  a\nfix" } }));
@@ -46,6 +48,31 @@ test("cloudSessions leaves out this computer's sessions and disconnected Remote 
   assert.equal(error, null);
   // session_otherpc has the default date (2026-01-02), between the other two.
   assert.deepEqual(sessions.map((s) => s.id), ["session_new", "session_otherpc", "session_old"]);
+});
+
+test("cloudSessions leaves out sessions hosted by a Remote Control server running here, even with no process of their own", async () => {
+  const cacheFile = await cacheIn();
+  const bridge = (id, env) => raw({ id, environment_kind: "bridge", connection_status: "connected", environment_id: env });
+  const list = async () => [
+    bridge("session_ready", "env_here"), // the session the server keeps ready, its process already gone
+    bridge("session_otherpc", "env_otherpc"),
+    bridge("session_terminal", ""), // a terminal with /remote-control: no environment
+    raw({ id: "session_web" }),
+  ];
+  const { sessions } = await cloudSessions({ cacheFile, list, localEnvironments: ["env_here", ""], now: () => 1 });
+  assert.deepEqual(sessions.map((s) => s.id).sort(), ["session_otherpc", "session_terminal", "session_web"]);
+});
+
+test("a cache written before environments were kept still works, and is filtered once asked again", async () => {
+  const cacheFile = await cacheIn();
+  await mkdir(dirname(cacheFile), { recursive: true });
+  const old = { id: "session_old", title: null, state: "done", needsAction: "", url: "https://claude.ai/code/session_old", kind: "bridge", connected: true, updatedAt: 1 };
+  await writeFile(cacheFile, JSON.stringify({ at: 1, sessions: [old] }));
+  const kept = await cloudSessions({ cacheFile, localEnvironments: ["env_here"], now: () => 2 });
+  assert.deepEqual(kept.sessions.map((s) => s.id), ["session_old"]);
+  const list = async () => [raw({ id: "session_old", environment_kind: "bridge", connection_status: "connected", environment_id: "env_here" })];
+  const fresh = await cloudSessions({ cacheFile, list, localEnvironments: ["env_here"], now: () => 3, ttlMs: 0 });
+  assert.deepEqual(fresh.sessions, []);
 });
 
 test("cloudSessions answers from the cache within ttl, and asks again with ttl 0", async () => {

@@ -7,7 +7,10 @@ import { execFile } from "node:child_process";
  *   parentOf: (pid: number) => Promise<number | null>,
  *   argvOf: (pid: number) => Promise<string[] | null>,
  *   isAlive: (pid: number) => Promise<boolean>,
+ *   startOf: (pid: number) => Promise<string | null>,
  * }} Processes
+ * `startOf` is when the process started, written the way Claude Code writes `procStart` in its bridge
+ * pointers, so a reused pid can be told apart; null when unknown.
  */
 
 /** @param {string} path */
@@ -34,6 +37,12 @@ export function procfs(procRoot) {
     },
     async isAlive(pid) {
       return (await read(`${procRoot}/${pid}/stat`)) !== null;
+    },
+    async startOf(pid) {
+      // Field 22 of /proc/<pid>/stat: start time in clock ticks since boot (the 20th after the ")").
+      const stat = await read(`${procRoot}/${pid}/stat`);
+      const start = stat?.slice(stat.lastIndexOf(")") + 1).trim().split(/\s+/)[19];
+      return start && /^\d+$/.test(start) ? start : null;
     },
   };
 }
@@ -147,6 +156,10 @@ export async function windowsProcesses(pids, { run = powershell, kill = process.
       } catch (e) {
         return /** @type {{ code?: string }} */ (e)?.code === "EPERM";
       }
+    },
+    async startOf() {
+      // What Claude Code writes as `procStart` on Windows hasn't been seen: unknown.
+      return null;
     },
   };
 }

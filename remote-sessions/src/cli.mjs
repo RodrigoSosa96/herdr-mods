@@ -2,7 +2,7 @@ import { readdir, stat } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { loadConfig } from "./config.mjs";
 import { processReader } from "./procs.mjs";
-import { listRemoteSessions, localBridgeIds } from "./sessions.mjs";
+import { listRemoteSessions, localBridgeIds, localEnvironments } from "./sessions.mjs";
 import { moveSession } from "./move.mjs";
 import { archiveSession, isRemoteId } from "./api.mjs";
 import { accountCloud, forgetCloudSession } from "./cloud.mjs";
@@ -27,7 +27,7 @@ import { translator } from "./i18n.mjs";
  *   sleep?: (ms: number) => Promise<unknown>,
  *   moveTimeoutMs?: number,
  *   archive?: (remoteId: string) => Promise<void>,
- *   cloud?: (options: { localIds: string[], fresh: boolean }) => Promise<{ sessions: import("./cloud.mjs").CloudSession[], error: string | null }>,
+ *   cloud?: (options: { localIds: string[], localEnvironments: string[], fresh: boolean }) => Promise<{ sessions: import("./cloud.mjs").CloudSession[], error: string | null }>,
  * }} Deps
  */
 
@@ -57,12 +57,16 @@ export async function main(argv, deps = {}) {
   const [command, ...rest] = args;
   const login = config.useClaudeLogin;
   const archive = deps.archive ?? ((/** @type {string} */ id) => archiveSession(id, { credentialsFile: config.credentialsFile }));
-  const cloud = deps.cloud ?? ((/** @type {{ localIds: string[], fresh: boolean }} */ o) => accountCloud(config, o));
+  const cloud = deps.cloud ?? ((/** @type {{ localIds: string[], localEnvironments: string[], fresh: boolean }} */ o) => accountCloud(config, o));
   const forget = (/** @type {string | null} */ id) => (id ? forgetCloudSession(id, { cacheFile: config.cacheFile }).catch(() => {}) : Promise.resolve());
   /** The cloud list without this computer's own sessions. Never throws. */
   const inCloud = async (fresh = false) => {
     try {
-      return await cloud({ localIds: await localBridgeIds(where), fresh });
+      const [localIds, environments] = await Promise.all([
+        localBridgeIds(where),
+        localEnvironments({ projectsDir: config.projectsDir, processes }),
+      ]);
+      return await cloud({ localIds, localEnvironments: environments, fresh });
     } catch {
       return { sessions: [], error: "api_unreachable" };
     }

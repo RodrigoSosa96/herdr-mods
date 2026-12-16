@@ -38,8 +38,9 @@ node bin/install.mjs    # copy the mod into Herdr and refresh the launcher
 ## Rules
 
 - No npm dependencies: Node 24 and nothing else. No build step.
-- Claude Code's registry (`sessions/*.json`) and transcripts are internal formats: every read must
-  tolerate missing files, broken JSON and missing fields by returning fewer rows, never by throwing.
+- Claude Code's registry (`sessions/*.json`), bridge pointers (`projects/*/bridge-pointer.json`) and
+  transcripts are internal formats: every read must tolerate missing files, broken JSON and missing
+  fields by returning fewer rows, never by throwing.
 - Never resume a remote session while its process lives: it splits the conversation. Move archives it
   (or waits for the person to) and opens it only once its process has ended.
 - The Claude login is read only in `src/api.mjs`, only while `useClaudeLogin` is on, and only sent to

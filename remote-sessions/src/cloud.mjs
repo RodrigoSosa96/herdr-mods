@@ -16,6 +16,7 @@ import { isRemoteId, listSessions } from "./api.mjs";
  *   url: string,
  *   kind: string,
  *   connected: boolean,
+ *   environment: string | null,
  *   updatedAt: number | null,
  * }} CloudSession
  * @typedef {{ at: number, sessions: CloudSession[], failedAt?: number, failure?: string }} Cache
@@ -52,6 +53,8 @@ export function toCloudSession(raw) {
     url: sessionUrl(raw.id, raw.session_url),
     kind: str(raw.environment_kind) || "unknown",
     connected: raw.connection_status === "connected",
+    // The Remote Control server (environment) hosting it; empty for terminals and cloud sessions.
+    environment: str(raw.environment_id) || null,
     updatedAt: Number.isFinite(updatedAt) ? updatedAt : null,
   };
 }
@@ -79,13 +82,15 @@ async function writeCache(cacheFile, cache) {
 }
 
 /**
- * { sessions, error }: the account's unarchived sessions with no process on this computer. A Remote
- * Control session that isn't connected is a dead record and isn't shown. Never throws. `error` is an
+ * { sessions, error }: the account's unarchived sessions that don't run on this computer: neither with
+ * a live process here (`localIds`) nor hosted by a Remote Control server running here
+ * (`localEnvironments`). A Remote Control session that isn't connected is a dead record and isn't shown. Never throws. `error` is an
  * `api_*` code, or null. After a failure it doesn't try again for `retryMs` (the panel asks every 5 s,
  * and each try with the network down costs the whole timeout), unless `ttlMs` is 0 (the reload button).
  * @param {{
  *   cacheFile: string,
  *   localIds?: string[],
+ *   localEnvironments?: string[],
  *   list?: () => Promise<unknown[]>,
  *   now?: () => number,
  *   ttlMs?: number,
@@ -93,7 +98,7 @@ async function writeCache(cacheFile, cache) {
  * }} options
  * @returns {Promise<{ sessions: CloudSession[], error: string | null }>}
  */
-export async function cloudSessions({ cacheFile, localIds = [], list = () => Promise.reject(new Error("no list")), now = Date.now, ttlMs = 30_000, retryMs = 30_000 }) {
+export async function cloudSessions({ cacheFile, localIds = [], localEnvironments = [], list = () => Promise.reject(new Error("no list")), now = Date.now, ttlMs = 30_000, retryMs = 30_000 }) {
   let cache = await readCache(cacheFile);
   /** @type {string | null} */
   let error = null;
@@ -112,8 +117,11 @@ export async function cloudSessions({ cacheFile, localIds = [], list = () => Pro
     await writeCache(cacheFile, cache);
   }
   const local = new Set(localIds);
+  const here = new Set(localEnvironments.filter(Boolean));
+  // A cache written before `environment` existed lacks it: those sessions are kept until the next ask.
+  const isHere = (/** @type {CloudSession} */ s) => typeof s.environment === "string" && here.has(s.environment);
   const sessions = (cache?.sessions ?? [])
-    .filter((s) => !local.has(s.id) && (s.kind !== "bridge" || s.connected))
+    .filter((s) => !local.has(s.id) && !isHere(s) && (s.kind !== "bridge" || s.connected))
     .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0));
   return { sessions, error };
 }
@@ -133,12 +141,13 @@ export async function forgetCloudSession(id, { cacheFile }) {
  * The cloud list as the CLI uses it: the API with the saved login, the cache, and this computer's
  * own sessions left out.
  * @param {{ credentialsFile: string, cacheFile: string }} config
- * @param {{ localIds: string[], fresh?: boolean, fetch?: import("./api.mjs").Fetch }} options
+ * @param {{ localIds: string[], localEnvironments?: string[], fresh?: boolean, fetch?: import("./api.mjs").Fetch }} options
  */
-export function accountCloud({ credentialsFile, cacheFile }, { localIds, fresh = false, fetch }) {
+export function accountCloud({ credentialsFile, cacheFile }, { localIds, localEnvironments = [], fresh = false, fetch }) {
   return cloudSessions({
     cacheFile,
     localIds,
+    localEnvironments,
     list: () => listSessions({ credentialsFile, ...(fetch ? { fetch } : {}) }),
     ...(fresh ? { ttlMs: 0 } : {}),
   });

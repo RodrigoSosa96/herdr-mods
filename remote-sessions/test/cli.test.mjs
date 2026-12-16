@@ -144,10 +144,21 @@ test("with the Claude login, list --json adds the cloud list, without this compu
   assert.equal(data.archive, "auto");
   assert.deepEqual(data.cloud, [CLOUD]);
   assert.equal(data.cloudError, null);
-  assert.deepEqual(asked, { localIds: ["session_x"], fresh: true });
+  assert.deepEqual(asked, { localIds: ["session_x"], localEnvironments: [], fresh: true });
   const t2 = io();
   await main(["list"], { env, cloud, ...t2 });
   assert.match(t2.out.join(""), /In the cloud:\nwaiting \(needs you\)  Fix the broken links  session_cloud1/);
+});
+
+test("the cloud list is told which Remote Control servers run here, from their bridge pointers", async () => {
+  const env = loginOn(await fixtureEnv());
+  // Server 10 is alive in the fixture; its stat has no start time, so liveness and argv decide.
+  await writeFile(join(env.REMOTE_SESSIONS_CLAUDE_DIR, "projects", "-w-demo", "bridge-pointer.json"),
+    JSON.stringify({ environmentId: "env_demo", sessionId: "session_ready", pid: 10, procStart: "5000", dir: "/w/demo" }));
+  let asked;
+  const cloud = async (o) => { asked = o; return { sessions: [], error: null }; };
+  assert.equal(await main(["list", "--json"], { env, cloud, ...io() }), 0);
+  assert.deepEqual(asked, { localIds: ["session_x"], localEnvironments: ["env_demo"], fresh: false });
 });
 
 test("a cloud failure is a translated message next to the local list, never an error exit", async () => {

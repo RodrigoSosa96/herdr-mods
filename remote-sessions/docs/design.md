@@ -10,14 +10,23 @@ Sessions started from the Claude app (phone, desktop or web) through `claude rem
 are child processes of the server, with no terminal of their own. Herdr doesn't show them, and at the
 desk there's no direct way to continue one in a terminal.
 
-## Facts (Claude Code 2.1.345 to 2.1.347, December 2026)
+## Facts (Claude Code 2.1.345 to 2.1.348, December 2026)
 
 - **Registry of live sessions:** `<claude folder>/sessions/<pid>.json`, with `pid`, `sessionId`,
   `bridgeSessionId`, `cwd`, `name`, `status` (`idle` / `busy`), `updatedAt` and `entrypoint`. Remote
   Control sessions have `entrypoint: "sdk-cli"` and their parent process is `claude remote-control`.
   The server also keeps one unused session ready: it shows up only once someone writes to it. Its
-  process exits after a few idle seconds while the session stays connected on claude.ai, so the cloud
-  list can show it as running on another computer (seen on 2.1.347).
+  process exits after a few idle seconds while the session stays connected on claude.ai (seen on
+  2.1.347), so the registry alone can't tell it runs here.
+- **Bridge pointer:** each `claude remote-control` server writes
+  `<claude folder>/projects/<folder>/bridge-pointer.json` with `environmentId`, `sessionId`, `pid`,
+  `procStart` (on Linux, field 22 of `/proc/<pid>/stat`, as a string), `dir` and `machineId`. Every
+  session it hosts has that `environment_id` in the sessions API; terminals with `/remote-control` have
+  an empty one. The cloud list leaves out the sessions of an environment whose pointer's `pid` is a live
+  `remote-control` process started at `procStart`, so the session kept ready doesn't show as running on
+  another computer. Pointers of stopped servers stay on disk and don't count. Without pointers (a
+  different version) the list works as before and that session can show up again (seen on 2.1.347
+  and 2.1.348).
 - **Transcript:** `<claude folder>/projects/<folder>/<sessionId>.jsonl`, one JSON event per line.
   Claude Code writes the conversation's generated title into it as `{"type":"ai-title","aiTitle":…}`,
   again and again as the conversation goes on; the panel shows the last one.

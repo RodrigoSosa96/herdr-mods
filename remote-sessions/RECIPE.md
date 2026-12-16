@@ -64,8 +64,10 @@ the work.
 - **Archive**: `remote-sessions archive <id>` takes a live local session (its `sessionId`) or a cloud one
   (its `session_…` id), only if the lists show it.
 - **In the cloud**: `list --json` adds `cloud` and `cloudError`. The CLI pages `GET /v1/sessions`, keeps
-  unarchived sessions with no live process here (and drops disconnected Remote Control records), caches
-  them 30 s in `~/.cache/remote-sessions/cloud.json` and, after a failure, waits 30 s before asking again.
+  unarchived sessions with no live process here and not hosted by a `claude remote-control` server running
+  here (the server's `bridge-pointer.json`, so its idle ready session doesn't count as another computer),
+  drops disconnected Remote Control records, caches them 30 s in `~/.cache/remote-sessions/cloud.json`
+  and, after a failure, waits 30 s before asking again.
   ↻ skips the cache (`--fresh`).
 - **Watch**: a `tab.new` named `Watch · <name>` running `remote-sessions watch <id>`, which prints the
   end of the transcript and follows it; a second Watch on the same session goes to that tab.

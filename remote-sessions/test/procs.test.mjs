@@ -19,6 +19,20 @@ test("procfs reads the parent after the last ')' and argv split on NUL", async (
   assert.equal(await p.argvOf(12), null);
 });
 
+test("procfs startOf is field 22 of stat (start time in ticks), as Claude Code writes procStart", async () => {
+  const root = await mkdtemp(join(tmpdir(), "rs-proc-"));
+  await mkdir(join(root, "11"));
+  await writeFile(join(root, "11", "stat"),
+    "11 (cl aude) x) S 10 11 11 0 -1 4194560 2000 0 0 0 30 5 0 0 20 0 11 0 5000123 1000000 5000 18446744073709551615\n");
+  await mkdir(join(root, "12"));
+  await writeFile(join(root, "12", "stat"), "12 (short) S 10 1 1 0");
+  const p = procfs(root);
+  assert.equal(await p.startOf(11), "5000123");
+  assert.equal(await p.startOf(12), null);
+  assert.equal(await p.startOf(13), null);
+  assert.equal(await windowsProcesses([], { run: async () => "[]" }).then((w) => w.startOf(11)), null);
+});
+
 test("splitCommandLine follows Windows quoting", () => {
   assert.deepEqual(splitCommandLine('"C:\\Program Files\\claude.exe" remote-control --name "My Project"'),
     ["C:\\Program Files\\claude.exe", "remote-control", "--name", "My Project"]);
